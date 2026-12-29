@@ -1,0 +1,112 @@
+﻿@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
+* { box-sizing: border-box }
+:root { --ink: #112e33; --teal: #007b70; --line: #dae2e2 }
+body { margin: 0; color: var(--ink); font: 16px/1.5 'DM Sans', Arial, sans-serif }
+button, input, textarea { color: inherit; font: inherit }
+button, .logo, .location, .duration { display: inline-flex; align-items: center; gap: 8px }
+button { justify-content: center; border: 0; background: none; padding: 0; cursor: pointer; font-size: 14px; font-weight: 600; transition: background .18s, color .18s }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #e99a35; outline-offset: 2px }
+svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.symbols { position: absolute; width: 0; height: 0 }
+.wrap { width: min(88%, 1200px); margin: auto }
+.hero {
+  color: white;
+  background: linear-gradient(180deg, #052a4066, #03253663 42%, #00363326 80%, #002f3940),
+    url('https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=1920&q=85') center 55% / cover #205965;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: clamp(530px, 64vh, 690px);
+}
+header, .row, .controls { display: flex; align-items: center; gap: 10px }
+header.wrap { margin-block: 0; height: 88px; gap: 30px }
+.logo { font-weight: 800; font-size: 27px; color: white; text-decoration: none; letter-spacing: -1.35px; margin-right: auto }
+.logo svg { width: 36px; height: 36px }
+#saved { border: 1px solid #ffffff96; background: #ffffff17; border-radius: 30px; padding: 10px 18px; backdrop-filter: blur(10px) }
+#saved:hover, .save:hover { background: #ffffff47 }
+#help:hover { text-decoration: underline }
+.intro { text-align: center; align-self: center; padding: 30px 0 84px; margin: auto; width: min(88%, 800px) }
+h1, h2, p { margin: 0 }
+h1 { display: inline-block; position: relative; font-size: clamp(54px, 6vw, 86px); font-weight: 700; line-height: 1.12; letter-spacing: -.06em }
+.trail { position: absolute; width: 1.75em; height: auto; left: 102%; top: -.13em }
+.intro p { font-size: clamp(16px, 1.4vw, 20px); margin: 12px 0 32px; text-shadow: 0 1px 6px #04202d75 }
+#planner { background: white; border-radius: 22px; padding: 23px; color: var(--ink); box-shadow: 0 12px 38px #03232130 }
+#planner:focus-within { box-shadow: 0 0 0 4px #ffffff61, 0 12px 38px #03232130 }
+textarea { display: block; width: 100%; resize: none; border: none; font-size: 18px; padding: 0 3px; outline: none; margin-bottom: 9px }
+textarea::placeholder { color: #747f88 }
+.controls { flex-wrap: wrap }
+.controls button:not(.primary), .round, .action { border-radius: 30px; border: 1px solid var(--line); padding: 10px 16px }
+.controls button:not(.primary):hover, .round:hover, .action:hover, button.selected { color: var(--teal); background: #e9f6f3 }
+.controls button:not(.primary) { color: #394d53; max-width: 100% }
+.controls span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.primary { background: var(--teal); color: white; font-size: 16px; padding: 14px 24px; border-radius: 14px; margin-left: auto }
+.primary svg { width: 21px; height: 21px }
+.primary:hover { background: #005e57 }
+.location { position: absolute; bottom: 20px; right: 6%; font-size: 13px; font-weight: 500; text-shadow: 0 1px 4px #002026 }
+.location svg, .duration svg { width: 16px; height: 16px }
+.explore { padding: 42px 0 60px }
+h2 { font-size: 30px; line-height: 1.2; letter-spacing: -.045em; margin-right: auto }
+button.round { width: 40px; height: 40px; padding: 0; flex: none }
+#prev svg { transform: rotate(180deg) }
+#cards { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 60px)/4); gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-top: 22px }
+.card { position: relative; scroll-snap-align: start }
+.destination { width: 100%; aspect-ratio: 1.15; border-radius: 18px; overflow: hidden; background: #24686c; color: white; flex-direction: column; align-items: start; justify-content: end; padding: 20px; gap: 4px; text-align: left }
+.destination:focus-visible { outline-offset: -4px }
+.destination img, .destination::after { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .4s; border-radius: inherit }
+.destination { position: relative }
+.destination:hover img { transform: scale(1.06) }
+.destination::after { content: ''; background: linear-gradient(transparent 30%, #021d28cb) }
+.destination span { z-index: 1; font-size: 22px; letter-spacing: -.035em; font-weight: 700 }
+.destination .duration { font-size: 14px; letter-spacing: 0; font-weight: 500; gap: 6px }
+.save { position: absolute; top: 14px; right: 14px; border-radius: 50%; background: #11272c55; backdrop-filter: blur(8px); color: white; width: 36px; height: 36px }
+[aria-pressed=true] svg { fill: currentColor }
+body:has(dialog[open]) { overflow: hidden }
+dialog { border: none; border-radius: 22px; width: min(460px, 94%); max-height: 88dvh; color: inherit; padding: 0 26px 26px }
+dialog.wide { width: min(820px, 94%) }
+dialog::backdrop { background: #041f29a8; backdrop-filter: blur(5px) }
+dialog > .row { background: white; position: sticky; top: 0; padding: 22px 0; z-index: 2 }
+dialog h2 { font-size: 25px }
+dialog p, label, .entry { display: block; margin-bottom: 16px }
+input { display: block; width: 100%; border: 1px solid var(--line); padding: 12px; border-radius: 10px; margin-top: 6px; background: white }
+.entry { border-top: 1px solid var(--line); padding-top: 15px; display: flex; gap: 12px; justify-content: space-between }
+.entry button { text-align: left; overflow-wrap: anywhere }
+.entry button:hover, dialog a, dialog strong { color: var(--teal) }
+.tabs { display: flex; flex-wrap: wrap; gap: 7px; margin: 18px 0 }
+.action { padding: 8px 12px }
+article { overflow-wrap: anywhere; line-height: 1.7 }
+article h3 { margin: 20px 0 6px }
+article p { margin-bottom: 6px; white-space: pre-wrap }
+.loader { width: 36px; height: 36px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--teal); animation: spin 1s linear infinite; margin: 15px auto 24px }
+@keyframes spin { to { transform: rotate(360deg) } }
+@media (max-width: 940px) {
+  #cards { grid-auto-columns: calc((100% - 40px)/3) }
+  .trail { width: 1.35em }
+  .controls button:not(.primary) { padding: 9px 12px }
+}
+@media (max-width: 760px) {
+  .trail { display: none }
+  #cards { grid-auto-columns: calc((100% - 20px)/2) }
+  .controls .primary { width: 100%; margin-top: 6px }
+  .intro { padding: 30px 0 72px }
+  header.wrap { gap: 16px; height: 74px }
+}
+@media (max-width: 540px) {
+  .wrap, .intro { width: 92% }
+  .logo { font-size: 21px; gap: 4px }
+  .logo svg { width: 28px }
+  header.wrap { gap: 10px }
+  header button { font-size: 12px }
+  #saved { padding: 8px 10px; gap: 4px }
+  h1 { font-size: 12vw }
+  .intro p { margin: 12px auto 24px; max-width: 310px }
+  #planner { padding: 15px }
+  textarea { font-size: 16px; min-height: 88px }
+  .controls { gap: 5px }
+  .controls button:not(.primary) { padding: 9px 5px; font-size: 12px; flex: auto; gap: 4px }
+  .controls svg { width: 16px }
+  .explore { padding-top: 28px }
+  h2 { font-size: 24px }
+  #cards { grid-auto-columns: 76%; gap: 14px; margin-top: 16px }
+  dialog { padding-inline: 18px }
+}

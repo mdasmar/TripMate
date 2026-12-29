@@ -59,7 +59,7 @@ $("#help").onclick = () => {
   content.append(
     element("p", "1. Describe your trip. Include your route, like “from Mumbai to Kyoto”, and what you want to do. Pick a destination below for a starting point."),
     element("p", "2. Add dates, travelers, or a total budget if you know them. Select Plan my trip to generate your itinerary."),
-    element("p", "3. Review flights and hotel sources. Check availability and prices before booking. You can bookmark ideas and save finished plans in My trips on this browser.")
+    element("p", "3. Review estimated fares, hotel sources, and any weather notes. Check availability and prices before booking. You can bookmark ideas and save finished plans in My trips on this browser.")
   );
 };
 
@@ -90,7 +90,7 @@ function editTrip(text, id = null, settings = {}) {
   thread = id;
   request.value = text;
   request.setCustomValidity("");
-  for (const field of ["dates", "travelers", "budget"]) {
+  for (const field of ["origin", "dates", "travelers", "budget"]) {
     updateChoice(field, settings[field]);
   }
   request.focus();
@@ -154,7 +154,7 @@ for (const control of document.querySelectorAll("[data-field]")) {
   const field = control.dataset.field;
   control.dataset.label = control.textContent;
   control.onclick = () => {
-    openPanel(control.dataset.label);
+    openPanel(field === "origin" ? "Leaving from" : control.dataset.label);
     const form = $("#options").content.firstElementChild.cloneNode(true);
     for (const group of form.querySelectorAll(":scope > [id]")) {
       if (group.id !== field) group.remove();
@@ -177,9 +177,13 @@ for (const control of document.querySelectorAll("[data-field]")) {
     form.onsubmit = event => {
       event.preventDefault();
       const value = Object.fromEntries(new FormData(form));
-      if (field === "budget") {
-        value.label = value.amount.trim();
-        if (!value.label) return form.elements.amount.focus();
+      if (field === "budget" || field === "origin") {
+        const input = field === "origin" ? form.elements.city : form.elements.amount;
+        value.label = input.value.trim();
+        if (!value.label) {
+          input.value = "";
+          return input.reportValidity();
+        }
       } else if (field === "travelers") {
         value.label = value.count + (value.count === "1" ? " traveler" : " travelers");
       } else {
@@ -192,57 +196,174 @@ for (const control of document.querySelectorAll("[data-field]")) {
   };
 }
 
-// Keep model output as text, with a small subset of Markdown formatting.
-function renderText(article, text) {
-  for (const raw of text.split("\n")) {
-    const line = raw.trim();
+// MCP tools can return content blocks, plain text, or JSON inside a text block.
+function asText(value) {
+  if (typeof value === "string") return value.trim();
+  if (Array.isArray(value)) return value.map(asText).filter(Boolean).join("\n\n");
+  return typeof value?.text === "string" ? value.text.trim() : "";
+}
+
+function inline(node, text) {
+  const parts = text.split("**");
+  parts.forEach((part, index) => node.append(index % 2 ? element("strong", part) : part));
+}
+
+function renderText(article, value) {
+  const lines = asText(value).split(/\r?\n/).map(line => line.trim());
+  const cells = line => line.replace(/^\||\|$/g, "").split("|").map(cell => cell.trim());
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (!line || /^[-*]{3,}$/.test(line)) continue;
-    const heading = /^#{1,6}\s|^\*\*[^*]+\*\*$/.test(line);
+    if (line.includes("|") && lines[i+1]?.includes("|") &&
+        cells(lines[i+1]).every(cell => /^:?-+:?$/.test(cell))) {
+      const wrapper = element("div", "", "table-wrap");
+      const table = element("table");
+      const addRow = (row, tag) => {
+        const tr = table.insertRow();
+        for (const text of cells(row)) {
+          const cell = element(tag);
+          inline(cell, text);
+          tr.append(cell);
+        }
+      };
+      addRow(line, "th");
+      i++;
+      while (lines[i+1]?.includes("|")) addRow(lines[++i], "td");
+      wrapper.append(table);
+      article.append(wrapper);
+      continue;
+    }
+    const heading = /^#{1,6}\s|^(?:\d+[.)]\s*)?\*\*[^*]+\*\*:?$|^Day \d+\b/i.test(line);
     const node = element(heading ? "h3" : "p");
-    const parts = line.replace(/^#{1,6}\s+/, "").replace(/^[-*] /, "• ").split("**");
-    parts.forEach((part, index) => node.append(index % 2 ? element("strong", part) : part));
+    inline(node, line.replace(/^#{1,6}\s+/, "").replace(/^[-*] /, "• "));
     article.append(node);
   }
 }
 
-function renderFlights(article, text) {
-  if (!text || /^(error|AVIATIONSTACK_API_KEY)/i.test(text)) {
-    return article.append(element("p", "Live flight data is unavailable."));
+function renderFlights(article, value) {
+  const text = asText(value);
+  if (!text || /^(error|AVIATIONSTACK_API_KEY|flight info unav)/i.test(text)) {
+    return article.append(element("p", "Flight guidance is unavailable for this route."));
   }
-  const [route, ...flights] = text.split(/\nAirline:/);
-  article.append(element("p", route.trim()));
-  for (const flight of flights) {
-    const [info, departure, arrival] = flight.split(/\n(?:Departure|Arrival):/);
-    const status = info.match(/\nStatus:(.*)/)?.[1];
-    article.append(element("h3", info.split("\n")[0] + (status ? " · " + status : "")));
-    for (const leg of [departure, arrival]) {
-      if (!leg) continue;
-      const fields = leg.split("\n").filter(row => /^-\w+:/.test(row) && !/:(None|N\/A)$/.test(row));
-      article.append(element("p", fields.map(row => row.slice(1).replace(":", ": ")).join(" · ")));
-    }
-  }
+  article.append(element("p", "Fares and durations are estimates. Confirm schedules and prices with the airline.", "note"));
+  renderText(article, text);
 }
 
-function renderHotels(article, text) {
-  if (!text) return article.append(element("p", "No hotel sources were returned."));
-  for (const block of text.split(/\n\n(?=\d+\. )/)) {
-    const [title, url, ...description] = block.split("\n");
-    const heading = element("h3", title);
-    if (/^https?:\/\//i.test(url?.trim())) {
-      const link = element("a", title);
+function renderHotels(article, value) {
+  function source(title, url, description) {
+    const card = element("section", "", "source");
+    const heading = element("h3", title || "Hotel information");
+    if (typeof url === "string" && /^https?:\/\/\S+$/i.test(url.trim())) {
+      const link = element("a", title || url);
       link.href = url.trim();
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       heading.replaceChildren(link);
     }
-    article.append(heading, element("p", description.join(" ").trim()));
+    card.append(heading);
+    if (description) renderText(card, description);
+    article.append(card);
   }
+
+  function read(data) {
+    if (Array.isArray(data)) return data.forEach(read);
+    if (data?.results) return read(data.results);
+    if (data?.url || data?.title) return source(data.title, data.url, data.content || data.snippet);
+    if (data?.text) return read(data.text);
+    if (typeof data !== "string" || !data.trim()) return;
+    const text = data.trim();
+    if (/^[\[{]/.test(text)) {
+      try { return read(JSON.parse(text)); } catch { /* Fall back to formatted text. */ }
+    }
+    for (const block of text.split(/\r?\n\s*\n(?=\d+\. |Title:)/i)) {
+      const [title, second, ...body] = block.split(/\r?\n/);
+      const url = second?.trim().replace(/^URL:\s*/i, "");
+      if (/^https?:\/\//i.test(url)) {
+        source(title.replace(/^Title:\s*/i, ""), url, body.join("\n").replace(/^Content:\s*/i, ""));
+      } else {
+        renderText(article, block);
+      }
+    }
+  }
+
+  read(value);
+  if (!article.childElementCount) article.append(element("p", "No hotel sources were returned."));
+}
+
+// Saved plans from before structured weather may only have a summary.
+function weatherSummary(plan) {
+  const lines = asText(plan.answer).split(/\r?\n/);
+  const clean = line => line.replace(/[#*_]/g, "").trim();
+  const start = lines.findIndex(line => /^(?:4[.)]\s*)?(?:local |destination |current )?weather\b/i.test(clean(line)));
+  if (start < 0) return "";
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex(line => /^(?:[5-7][.)]\s*|day.by.day|day 1\b|itinerary|estimated budget|final recommendations)/i.test(clean(line)));
+  return [lines[start], ...rest.slice(0, end < 0 ? undefined : end)].join("\n");
+}
+
+function renderWeather(article, weather) {
+  if (typeof weather === "string") {
+    article.append(element("p", "Weather notes from your saved plan.", "note"));
+    return renderText(article, weather);
+  }
+  const {city, current, forecast = []} = weather;
+  if (!current && !forecast.length) {
+    return article.append(element("p", "Weather data was unavailable when this trip was planned. Check a local forecast before departure.", "note"));
+  }
+  if (current) {
+    const panel = element("section", "", "conditions");
+    panel.append(element("h3", city || "Current conditions"),
+      element("div", Math.round(current.temperature_c) + "°C", "temperature"),
+      element("p", current.condition));
+    const metrics = [
+      ["Feels like", current.feels_like_c, "°C"],
+      ["Humidity", current.humidity, "%"],
+      ["Wind", current.wind_speed, " m/s"]
+    ];
+    const stats = element("div", "", "metrics");
+    for (const [name, value, unit] of metrics) {
+      if (!Number.isFinite(value)) continue;
+      const metric = element("div", name);
+      metric.append(element("b", value + unit));
+      stats.append(metric);
+    }
+    panel.append(stats);
+    if (current.observed_at) {
+      const observed = new Date(current.observed_at * 1000);
+      panel.append(element("small", "Observed " + observed.toUTCString()));
+    }
+    article.append(panel);
+  } else {
+    article.append(element("h3", city || "Destination"), element("p", "Current conditions unavailable."));
+  }
+  if (forecast.length) {
+    article.append(element("h3", "Short-term forecast · UTC"));
+    const grid = element("div", "", "forecast");
+    for (const slot of forecast) {
+      const time = new Date(slot.datetime.replace(" ", "T") + "Z");
+      const label = time.toLocaleString("en-GB", {
+        day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC"
+      });
+      const card = element("div");
+      card.append(element("small", label), element("b", Math.round(slot.temperature) + "°C"),
+        element("span", slot.weather));
+      grid.append(card);
+    }
+    article.append(grid);
+  } else {
+    article.append(element("p", "Short-term forecast unavailable."));
+  }
+  article.append(element("p", "OpenWeather snapshot from when this plan was created. Check conditions again before departure.", "note"));
 }
 
 function showPlan(item) {
   openPanel("Your trip plan", true);
   const {plan, text, settings} = item;
-  const actions = element("div", "", "row");
+  const summary = element("div", "", "trip-summary");
+  summary.append(element("p", text));
+  const details = Object.values(settings || {}).filter(Boolean).map(item => item.label);
+  if (details.length) summary.append(element("small", details.join("  ·  ")));
+  const actions = element("div", "", "row actions");
   const save = button("", () => { toggleSaved(item); refresh(); });
   function refresh() {
     save.textContent = isSaved(item.id) ? "Remove from My trips" : "Save trip";
@@ -258,6 +379,8 @@ function showPlan(item) {
     ["Flights", renderFlights, plan.flight_results],
     ["Hotels", renderHotels, plan.hotel_results]
   ];
+  const weather = plan.weather_results || weatherSummary(plan);
+  if (weather) sections.push(["Weather", renderWeather, weather]);
   for (const [name, render, data] of sections) {
     const tab = button(name, () => {
       for (const other of tabs.children) {
@@ -265,11 +388,12 @@ function showPlan(item) {
         other.setAttribute("aria-pressed", other === tab);
       }
       article.replaceChildren();
+      article.setAttribute("aria-label", name);
       render(article, data);
     });
     tabs.append(tab);
   }
-  content.append(actions, tabs, article);
+  content.append(summary, actions, tabs, article);
   tabs.firstChild.click();
 }
 
@@ -281,14 +405,14 @@ $("#planner").onsubmit = async event => {
     request.setCustomValidity("Describe where you want to go.");
     return request.reportValidity();
   }
-  const {dates, travelers, budget} = choices;
-  const message = [text, dates && `Travel dates: ${dates.start} to ${dates.end}.`,
+  const {origin, dates, travelers, budget} = choices;
+  const message = [text, origin && `Depart from ${origin.label}.`, dates && `Travel dates: ${dates.start} to ${dates.end}.`,
     travelers?.label, budget && "Total budget: " + budget.label].filter(Boolean).join("\n");
   pending?.abort();
   const controller = new AbortController();
   pending = controller;
   openPanel("Planning your trip…");
-  content.append(element("div", "", "loader"), element("p", "TripMate is checking flights and stays and building your itinerary. This may take a minute."));
+  content.append(element("div", "", "loader"), element("p", "TripMate is gathering flight advice, hotel options, and weather information for your itinerary. This may take a minute."));
   try {
     const response = await fetch("/api/travel", {
       method: "POST", headers: {"Content-Type": "application/json"},
@@ -296,11 +420,7 @@ $("#planner").onsubmit = async event => {
     });
     if (!response.ok) throw new Error();
     const plan = await response.json();
-    if (!plan.success || !plan.answer) throw new Error();
-    // The flight tool includes a raw provider record that the UI doesn't need to store.
-    if (typeof plan.flight_results === "string") {
-      plan.flight_results = plan.flight_results.replace(/^Flight:\{.*\}\r?$/gm, "");
-    }
+    if (!plan.success || !asText(plan.answer)) throw new Error();
     thread = null;
     showPlan({id: String(Date.now()), label: message, text, settings: {...choices}, plan});
   } catch {

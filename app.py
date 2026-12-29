@@ -33,7 +33,7 @@ async def home(request:Request):
                                       context={})
 
 @app.post("/api/travel")
-async def travel_planner(request_data:TravelRequest):
+def travel_planner(request_data:TravelRequest):
     try:
         user_msg=request_data.message.strip()
         if not user_msg:
@@ -47,16 +47,17 @@ async def travel_planner(request_data:TravelRequest):
                                      "answer":result["answer"],
                                      "flight_results":result["flight_results"],
                                      "hotel_results":result["hotel_results"],
+                                     "weather_results":result["weather_results"],
                                      "itinerary":result["itinerary"],
                                      "llm_calls":result["llm_calls"]}) 
 
     except Exception as e:
-        print("ERROR:",e)
-        traceback.print_exc()
+        traceback.print_tb(e.__traceback__)
+        print("Travel planning failed:", type(e).__name__)
 
         return JSONResponse(status_code=500,
                             content={"success":False,
-                                     "error":str(e)})
+                                         "error":"Unable to generate a trip plan."})
 
 @app.get("/health")
 async def health_check():

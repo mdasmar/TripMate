@@ -36,6 +36,7 @@ h1 { display: inline-block; position: relative; font-size: clamp(54px, 6vw, 86px
 textarea { display: block; width: 100%; resize: none; border: none; font-size: 18px; padding: 0 3px; outline: none; margin-bottom: 9px }
 textarea::placeholder { color: #747f88 }
 .controls { flex-wrap: wrap }
+.controls button[data-field] { min-width: 0; max-width: 190px }
 .controls button:not(.primary), .round, .action { border-radius: 30px; border: 1px solid var(--line); padding: 10px 16px }
 .controls button:not(.primary):hover, .round:hover, .action:hover, button.selected { color: var(--teal); background: #e9f6f3 }
 .controls button:not(.primary) { color: #394d53; max-width: 100% }
@@ -72,7 +73,29 @@ input { display: block; width: 100%; border: 1px solid var(--line); padding: 12p
 .entry { border-top: 1px solid var(--line); padding-top: 15px; display: flex; gap: 12px; justify-content: space-between }
 .entry button { text-align: left; overflow-wrap: anywhere }
 .entry button:hover, dialog a, dialog strong { color: var(--teal) }
-.tabs { display: flex; flex-wrap: wrap; gap: 7px; margin: 18px 0 }
+.trip-summary { padding: 16px; border-radius: 14px; background: #edf7f5; overflow-wrap: anywhere }
+.trip-summary p { margin: 0; font-weight: 600 }
+.trip-summary small { display: block; margin-top: 6px; color: #24635d }
+.actions { flex-wrap: wrap; margin: 14px 0 20px }
+.actions button:first-child { color: white; background: var(--teal); border-color: var(--teal) }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; border-bottom: 1px solid var(--line) }
+.tabs .action { border: none; border-bottom: 3px solid transparent; border-radius: 7px 7px 0 0 }
+.tabs .selected { border-color: var(--teal) }
+.note { padding-left: 12px; border-left: 3px solid var(--teal); color: #476164; font-size: 14px }
+.conditions { border-radius: 16px; padding: 20px; background: linear-gradient(115deg, #10444c, #00796e); color: white }
+.conditions h3, .conditions p { margin: 0 }
+.temperature { font-size: 44px; font-weight: 700; line-height: 1.2; letter-spacing: -.05em }
+.metrics, .forecast { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 14px 0; font-size: 14px }
+.metrics { border-top: 1px solid #ffffff60; padding-top: 12px; grid-template-columns: repeat(3, 1fr) }
+.metrics b, .forecast b { display: block; font-size: 17px }
+.forecast > div { padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #f5faf9 }
+.forecast b { color: var(--teal); font-size: 21px }
+.source { padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; margin: 12px 0 }
+.source h3 { margin-top: 0; font-size: 17px }
+.table-wrap { overflow-x: auto; margin: 14px 0 }
+table { border-collapse: collapse; width: 100%; font-size: 15px; text-align: left; overflow-wrap: normal }
+th, td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top }
+th { background: #edf7f5 }
 .action { padding: 8px 12px }
 article { overflow-wrap: anywhere; line-height: 1.7 }
 article h3 { margin: 20px 0 6px }
@@ -102,7 +125,11 @@ article p { margin-bottom: 6px; white-space: pre-wrap }
   .intro p { margin: 12px auto 24px; max-width: 310px }
   #planner { padding: 15px }
   textarea { font-size: 16px; min-height: 88px }
-  .controls { gap: 5px }
+  .controls { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px }
+  .controls button[data-field] { max-width: none }
+  .controls .primary { grid-column: 1 / -1 }
+  .tabs, .actions { gap: 4px }
+  .tabs .action, .actions .action { padding: 8px; font-size: 13px }
   .controls button:not(.primary) { padding: 9px 5px; font-size: 12px; flex: auto; gap: 4px }
   .controls svg { width: 16px }
   .explore { padding-top: 28px }

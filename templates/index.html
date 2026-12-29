@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TripMate — AI Travel Planner</title>
+  <meta name="description" content="Build a day-by-day trip plan with flight guidance, hotel sources, destination weather and a budget estimate.">
   <link rel="preconnect" href="https://images.unsplash.com">
   <link rel="stylesheet" href="/static/style.css">
   <script defer src="/static/script.js"></script>
@@ -34,10 +35,11 @@
           <path stroke-dasharray="5 6" d="M2 79C49 87 90 48 64 37S33 90 109 31"/>
           <path fill="white" stroke="none" d="M103 27 142 5l-13 43-10-14 14-20-18 17Z M116 35l5 7-6 5Z"/>
         </svg></h1>
-        <p>Get a personalized itinerary, flights, and stays in one plan.</p>
+        <p>Get a daily itinerary, flight tips, hotel ideas, and a local forecast.</p>
         <form id="planner">
-          <textarea id="request" rows="3" required aria-label="Describe your trip" placeholder="Plan a 7-day trip from Delhi to Japan with local food, temples, and scenic train rides..."></textarea>
+          <textarea id="request" rows="3" required aria-label="Describe your trip" placeholder="Plan a week in Kyoto with temple walks, street food, and a day trip to Nara…"></textarea>
           <div class="controls">
+            <button type="button" data-field="origin"><svg><use href="#pin"/></svg><span>From</span></button>
             <button type="button" data-field="dates"><svg><use href="#calendar"/></svg><span>Dates</span></button>
             <button type="button" data-field="travelers"><svg><use href="#people"/></svg><span>Travelers</span></button>
             <button type="button" data-field="budget"><svg><use href="#wallet"/></svg><span>Budget</span></button>
@@ -65,6 +67,7 @@
   </dialog>
   <template id="options">
     <form>
+      <label id="origin">Departure city or airport<input name="city" placeholder="e.g. Delhi or DEL" required maxlength="60"></label>
       <div id="dates">
         <label>Departure<input type="date" name="start" required></label>
         <label>Return<input type="date" name="end" required></label>

@@ -15,3 +15,5 @@ fastapi
 uvicorn
 jinja2
 langchain-openrouter
+langchain-mcp-adapters
+mcp
